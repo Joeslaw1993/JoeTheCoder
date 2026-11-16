@@ -1,0 +1,44 @@
+version: "3.8"
+services:
+  back_end:
+    build: ./back_end
+    container_name: back_end
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mongodb
+    environment:
+      MONGO_URL: "mongodb://admin:secretpassword@mongodb:27017/"
+      MONGO_HOST: mongodb
+      MONGO_PORT: 27017
+      MONGO_USER: admin
+      MONGO_PASS: secretpassword
+    volumes:
+      - ./photos:/photos
+  front_end:
+    build: ./front_end
+    container_name: front_end
+    ports:
+      - "8080:80"
+    depends_on:
+      - back_end
+  mongodb:
+    image: mongo:latest
+    container_name: mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: secretpassword
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./data:/data/db
+  inference_engine:
+    build: ./inference_engine
+    container_name: inference_engine
+    ports:
+      - "5000:5000"
+    environment:
+      MODEL_PATH: "/app/stop_sign_classifier.keras"
+    volumes:
+      - ./photos:/photos
+    

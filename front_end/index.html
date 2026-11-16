@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="banner">
+        <div id="title">Traffic Sign Identification
+            <br>
+            <span>by Joseph Miller</span>
+        </div>
+        
+    </div>
+
+    <div id="main_section">
+        <div class="container">
+            <div class="container_title"> Upload Photo</div>
+            <div id="photo_field"></div>
+
+            <input id="fileInput" type="file">
+            <button type="button" onclick="uploadImage(event)">Add To Database</button>
+        </div>
+
+        <div class="container">
+            <div class="container_title">Database Image Inspector</div>
+
+            <div id="preview_field"></div>
+
+            <div class="control_group">
+                <label for="photoSelect">Select Image:</label>
+                <select id="photoSelect" onchange="loadSelectedPhotoDetails()">
+                <option value="">-- Select an Image --</option>
+                </select>
+            </div>
+
+            <div class="image_status" id="info_filename"></div>
+            <div class="image_status" id="info_status"></div>
+            <div class="image_status" id="info_prediction"></div>
+
+
+            <button type="button" onclick="inferencePhoto()">Inference Photo</button>
+        </div>
+    </div>
+
+    <div id="banner">
+        <div id="title">WCU Class of 2026</div>
+    </div>
+</body>
+<script src="index.js"></script>
+</html>

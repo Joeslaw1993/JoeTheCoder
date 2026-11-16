@@ -1,0 +1,77 @@
+/* setting default values */
+body {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+/* setting up the header and footer of the front end */
+#banner {
+    min-height: 130px;
+    background-color: purple;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: black 3px solid;
+    border-radius: 10px;
+    width: 80%;
+    margin: auto;
+}
+
+span {
+    font-size: 40px;
+    align-items: center;
+    justify-content: center;
+}
+
+#title {
+    color: yellow;
+    font-size: 70px;
+    font-weight: bold;
+}
+
+#main_section {
+    min-height: 420px;
+    width: 80%;
+    display: flex;
+    background-color: antiquewhite;
+    margin: auto;
+    margin-top: 10px;
+    margin-bottom: 10px;
+    border: black 3px solid;
+    border-radius: 10px;
+}
+
+.container {
+    width: 50%;
+    min-height: 450px;
+    border: black 2px solid;
+    border-radius: 20px;
+    margin: 20px;
+}
+
+/* Taking care of the main container area */
+.container_title {
+    text-align: center;
+    font-weight: bold;
+}
+
+#photo_field, #preview_field {
+    width: 380px;
+    height: 300px;
+    border: black 3px solid;
+    margin: auto;
+    background-size: 100% 100%;
+    background-position: center;
+}
+
+form, .control_group, .image_status {
+    text-align: center;
+    margin-top: 10px;
+}
+
+button, input {
+    display: block;
+    margin: auto;
+    margin-top: 10px;
+}
