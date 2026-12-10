@@ -7,6 +7,7 @@ services:
       - "8000:8000"
     depends_on:
       - mongodb
+      - inference_engine
     environment:
       MONGO_URL: "mongodb://admin:secretpassword@mongodb:27017/"
       MONGO_HOST: mongodb
@@ -33,12 +34,12 @@ services:
     volumes:
       - ./data:/data/db
   inference_engine:
-    build: ./inference_engine
-    container_name: inference_engine
-    ports:
-      - "5000:5000"
-    environment:
-      MODEL_PATH: "/app/stop_sign_classifier.keras"
-    volumes:
-      - ./photos:/photos
+      build: ./inference_engine
+      container_name: inference_engine
+      ports:
+        - "5000:5000"
+      environment:
+        MODEL_PATH: "/app/traffic_sign_model.keras"
+      volumes:
+        - ./photos:/photos
     

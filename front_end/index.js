@@ -52,7 +52,7 @@ async function uploadImage(event) {
 
     // Sending the image to the backend
     try {
-        const response = await fetch('http://localhost:8000/photos', {
+        const response = await fetch('/photos', {
             method: 'POST',
             body: formData
         });
@@ -76,7 +76,7 @@ async function fetchPhotoDropdown() {
     select.innerHTML = '<option value="">-- Select an Image --</option>';
 
     try {
-        const response = await fetch(`http://localhost:8000/photos`);
+        const response = await fetch(`/photos`);
         if (!response.ok) throw new Error("Failed to load photo list");
 
         const photos = await response.json();
@@ -124,7 +124,7 @@ function loadSelectedPhotoDetails() {
     // Render photo preview from server with some debugging logs
     // console.log(filename);
     // console.log(filepath);
-    const imageUrl = "http://localhost:8000/photos/" + filename; // Adjust this URL based on your backend route
+    const imageUrl = "/photos/" + filename; // Adjust this URL based on the backend route
     previewField.style.backgroundImage = `url('${imageUrl}')`;
 
     // assigning the filename, inferenced status, and prediction to the right-container metadata display
@@ -155,7 +155,7 @@ async function inferencePhoto() {
     const infoPrediction = document.getElementById('info_prediction');
 
     try {
-        const response = await fetch(`http://localhost:8000/inference`, {
+        const response = await fetch(`/inference`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

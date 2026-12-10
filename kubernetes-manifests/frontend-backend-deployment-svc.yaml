@@ -1,0 +1,96 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-backend-deployment
+  labels:
+    app: frontend-backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: frontend-backend
+  template:
+    metadata:
+      labels:
+        app: frontend-backend
+    spec:
+      containers:
+      - name: front-end
+        image: joeslaw/front_end:v5
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 80
+      - name: back-end
+        image: joeslaw/back_end:v1
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
+        env:
+        - name: MONGO_HOST
+          value: "mongo-service"
+        - name: INFERENCE_ENGINE_URL
+          value: "http://inference-service:5000/predict"
+        volumeMounts:
+        - name: photos-storage
+          mountPath: /photos
+
+      volumes:
+      - name: photos-storage
+        persistentVolumeClaim:
+          claimName: photos-nfs-pvc
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+spec:
+  type: NodePort
+  selector:
+    app: frontend-backend
+  ports:
+    - name: http-frontend
+      port: 80
+      targetPort: 80
+      nodePort: 30080
+    - name: http-backend
+      port: 8000
+      targetPort: 8000
+      nodePort: 30081
+
+---
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: main-app-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+spec:
+  rules:
+  - http:
+      paths:
+      # Route static site traffic to front-end Nginx service
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: frontend-service
+            port:
+              number: 80
+      # Route API traffic to back-end service
+      - path: /photos
+        pathType: Prefix
+        backend:
+          service:
+            name: frontend-service
+            port:
+              number: 8000
+      # Route API traffic to inference engine service
+      - path: /inference
+        pathType: Prefix
+        backend:
+          service:
+            name: frontend-service
+            port:
+              number: 8000

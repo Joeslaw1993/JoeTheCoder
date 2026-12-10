@@ -24,6 +24,12 @@ span {
     justify-content: center;
 }
 
+h6 {
+    font-size: 20px;
+    align-items: center;
+    justify-content: center;
+}
+
 #title {
     color: yellow;
     font-size: 70px;

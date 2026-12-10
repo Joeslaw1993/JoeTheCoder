@@ -1,0 +1,10 @@
+kubectl port-forward deployment/frontend-backend-deployment 8080:80 8000:8000
+
+fuser -k 8080/tcp 8000/tcp 2>/dev/null
+pkill -f "kubectl port-forward"
+netstat -tuln | grep -E '8080|8000'
+
+
+kubectl delete -f frontend-backend-deployment-svc.yml
+kubectl get pods -l app=frontend-backend
+kubectl apply -f frontend-backend-deployment-svc.yml

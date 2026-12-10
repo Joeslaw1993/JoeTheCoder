@@ -13,5 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+ENV MODEL_PATH /app/traffic_sign_model.keras
+
 EXPOSE 5000
 CMD ["python", "photo_inference.py"]

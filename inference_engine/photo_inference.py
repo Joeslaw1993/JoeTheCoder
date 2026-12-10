@@ -1,61 +1,98 @@
 import os
-from flask import Flask, request, jsonify
+import numpy as np
 import tensorflow as tf
+from flask import Flask, request, jsonify
 
 app = Flask(__name__)
 
-MODEL_PATH = os.getenv("MODEL_PATH", "stop_sign_classifier.keras")
+# Loading the pretrained multi-class keras model using some environment variable for the model path.
+MODEL_PATH = os.getenv("MODEL_PATH", "../traffic_sign_model.keras")
 model = None
 
-# Attempt to load trained binary Keras model on startup
+# Attempt to load trained multi-class Keras model on startup
+if os.path.exists(MODEL_PATH):
+    try:
+        # setting up MobileNetV2 preprocessing for the model 
+        custom_objects = {
+            "preprocess_input": tf.keras.applications.mobilenet_v2.preprocess_input
+        }
+        model = tf.keras.models.load_model(MODEL_PATH, custom_objects=custom_objects)
+        print(f"[+] Loaded multi-class Keras model from: {MODEL_PATH}")
+    except Exception as err:
+        print(f"[-] Error loading model file {MODEL_PATH}: {err}")
+else:
+    print(f"[*] Warning: {MODEL_PATH} not found on disk. Falling back to stub mode.")
+
+# the seven traffic sign classes that the model can predict
+CLASS_NAMES = [
+    "no_parking",
+    "no_u_turn",
+    "pedestrian_crossing",
+    "speed_limit_30",
+    "speed_limit_50",
+    "speed_limit_80",
+    "stop"
+]
+
+# Attempt to load trained multi-class Keras model on startup
 if os.path.exists(MODEL_PATH):
     try:
         model = tf.keras.models.load_model(MODEL_PATH)
-        print(f"[+] Loaded binary Keras model from: {MODEL_PATH}")
+        print(f"[+] Loaded multi-class Keras model from: {MODEL_PATH}")
     except Exception as err:
         print(f"[-] Error loading model file {MODEL_PATH}: {err}")
 else:
     print(f"[*] Warning: {MODEL_PATH} not found on disk. Falling back to stub mode.")
 
 
-def predict_stop_sign(image_path: str, threshold: float = 0.5):
+def predict_traffic_sign(image_path: str):
     """
-    Runs native TensorFlow I/O decoding, resizes image to 224x224, 
-    and applies binary sigmoid classification.
+    Reads image from shared volume, resizes to 224x224, 
+    and applies multi-class softmax classification across 7 traffic sign categories.
     """
+    if model is None:
+        raise RuntimeError("Model is not loaded.")
 
-    # 1. Read raw image from shared NFS volume mount path
+    # Reading in the raw image from shared NFS pvc.
     img_raw = tf.io.read_file(image_path)
     
-    # 2. Decode image into 3-channel RGB tensor
+    # Decode image into 3-channel RGB tensor.
     img_tensor = tf.io.decode_image(img_raw, channels=3, expand_animations=False)
     
-    # 3. Resize to match model expected 224x224 input shape
+    # Resizing the image so the model can accept it (224x224)
     img_resized = tf.image.resize(img_tensor, [224, 224])
     
-    # 4. Add batch dimension: (224, 224, 3) -> (1, 224, 224, 3)
+    # Add batch dimension: (224, 224, 3) -> (1, 224, 224, 3)
     img_batch = tf.expand_dims(img_resized, axis=0)
     
-    # 5. Execute inference
-    prediction = float(model.predict(img_batch, verbose=0)[0][0])
+    # Inference the photo
+    predictions = model.predict(img_batch, verbose=0)[0]
     
-    # 6. Map binary sigmoid output score
-    if prediction >= threshold:
-        confidence = prediction * 100
-        label = "Stop Sign"
-    else:
-        confidence = (1 - prediction) * 100
-        label = "No Stop Sign"
+    # 6. Extract top classes. This will be future work for the frontend to display top 2 predictions and their probabilities.
+    top_indices = np.argsort(predictions)[::-1]
+    top_index = int(top_indices[0])
+    label = CLASS_NAMES[top_index]
+    confidence = float(predictions[top_index]) * 100
 
-    # Log to container stdout (visible via `kubectl logs`)
+    # Build breakdown dictionary for all classes
+    class_probabilities = {
+        name: round(float(prob) * 100, 2)
+        for name, prob in zip(CLASS_NAMES, predictions)
+    }
+
+    # Logging for container stdout (will be visible via `kubectl logs`)
     print(f"[INFERENCE] File: {image_path}")
-    print(f"[INFERENCE] Label: {label} ({confidence:.2f}% confidence)")
-    print(f"[INFERENCE] Raw Sigmoid Output: {prediction:.4f}\n")
+    print(f"[INFERENCE] Top Prediction: {label} ({confidence:.2f}% confidence)")
+    print(f"[INFERENCE] Probabilities: {class_probabilities}\n")
 
     return {
         "label": label,
         "confidence": round(confidence, 2),
-        "raw_output": round(prediction, 4)
+        "top_2": [
+            {"class": CLASS_NAMES[idx], "confidence": round(float(predictions[idx]) * 100, 2)}
+            for idx in top_indices[:2]
+        ],
+        "all_probabilities": class_probabilities
     }
 
 
@@ -70,12 +107,14 @@ def predict_endpoint():
         return jsonify({"error": f"Image file not found: {image_path}"}), 404
 
     try:
-        result = predict_stop_sign(image_path)
+        result = predict_traffic_sign(image_path)
+        # extra information to return for frontend to display. This is future work.
         return jsonify({
             "status": "success",
             "prediction": result["label"],
             "confidence": result["confidence"],
-            "raw_output": result["raw_output"]
+            "top_2": result["top_2"],
+            "probabilities": result["all_probabilities"]
         }), 200
 
     except Exception as e:

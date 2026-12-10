@@ -28,7 +28,7 @@ app.add_middleware(
 
 #setting up MongoDB connection using environment variables from docker-compose.yml
 client = MongoClient(
-    host=os.getenv("MONGO_HOST", "mongodb"),
+    host=os.getenv("MONGO_HOST", "mongo-service"),
     port=int(os.getenv("MONGO_PORT", 27017)),
     username=os.getenv("MONGO_USER", "admin"),
     password=os.getenv("MONGO_PASS", "secretpassword"),
@@ -110,8 +110,8 @@ async def run_inference(payload: dict):
 
     # Path to disk image on shared PV mount
     image_disk_path = os.path.join(upload_directory, photo_doc["filename"])
-    if not os.path.exists(image_disk_path):
-        raise HTTPException(status_code=404, detail=f"Image file missing on disk: {image_disk_path}")
+    # if not os.path.exists(image_disk_path):
+    #     raise HTTPException(status_code=404, detail=f"Image file missing on disk: {image_disk_path}")
 
     # Forward prediction payload to Keras/TensorFlow inference container
     try:
